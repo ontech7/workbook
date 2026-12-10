@@ -39,15 +39,15 @@
 
     $BinDir = (uv tool dir --bin)
     $Workbook = Join-Path $BinDir "workbook.exe"
+    $OnPath = ($OriginalPath -split ";") | Where-Object { $_.TrimEnd("\") -eq $BinDir.TrimEnd("\") }
+    if (-not $OnPath) {
+        Say "$BinDir is not on your PATH: run uv tool update-shell, then open a new terminal."
+    }
+
     & $Workbook setup
     if ($LASTEXITCODE -ne 0) {
         Say "workbook is installed, but setup did not finish (see above): run workbook setup again."
         return
-    }
-
-    $OnPath = ($OriginalPath -split ";") | Where-Object { $_.TrimEnd("\") -eq $BinDir.TrimEnd("\") }
-    if (-not $OnPath) {
-        Say "$BinDir is not on your PATH: run uv tool update-shell, then open a new terminal."
     }
     Say "installed $(& $Workbook --version). Update it later with: workbook update"
 }

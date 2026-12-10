@@ -277,7 +277,7 @@ def test_update_runs_setup_with_this_same_install(monkeypatch, packaged):
 
 
 def test_a_hand_written_section_after_a_bom_is_left_alone(config, packaged):
-    mine = "﻿## Workbook\n\nmy own rules\n"
+    mine = "\ufeff## Workbook\n\nmy own rules\n"
     write(config, "CLAUDE.md", mine)
 
     apply(config, packaged)

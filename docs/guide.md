@@ -243,7 +243,7 @@ Every command accepts `--json`, which agents always use. The text of `new` and
 |---|---|
 | `workbook` | opens the TUI |
 | `workbook help` | the full guide, with examples |
-| `workbook setup [--check] [--yes]` | sets up Claude Code: the skills, the permission, the «Workbook» section of `CLAUDE.md`; shows what would change and asks first, and never overwrites what it didn't write |
+| `workbook setup [--check] [--yes]` | sets up Claude Code: the skills, the permission, the «Workbook» section of `CLAUDE.md`; shows what would change and asks first; a skill folder or a «Workbook» section it didn't write stays as it is, and so does a `settings.json` it can't read |
 | `workbook update [--yes]` | installs the latest version, then runs `setup` again |
 | `workbook project [--set <slug>]` | the project of the folder you are in; `--set` links the folder to a project |
 | `workbook search <text> [--project p] [--kind k]` | searches words (similar forms too), tags, files and topic; each result has a summary. `--kind` is `concept`, `task`, `piece` or `chapter` (`--kind chapter` searches the book); a chapter found carries its number in the book |

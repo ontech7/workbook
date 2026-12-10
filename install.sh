@@ -37,15 +37,20 @@ uv tool install --quiet --python 3.13 --reinstall --force "$SOURCE"
 
 bin_dir="$(uv tool dir --bin)"
 workbook="$bin_dir/workbook"
-# Under `curl … | sh` stdin is this script: setup's question reads from the terminal instead.
-if (exec </dev/tty) 2>/dev/null; then
-    "$workbook" setup </dev/tty
-else
-    "$workbook" setup
-fi
-
 case ":$ORIGINAL_PATH:" in
     *":$bin_dir:"*) ;;
     *) say "$bin_dir is not on your PATH: run uv tool update-shell, then open a new terminal." ;;
 esac
+
+# Under `curl … | sh` stdin is this script: setup's question reads from the terminal instead.
+status=0
+if (exec </dev/tty) 2>/dev/null; then
+    "$workbook" setup </dev/tty || status=$?
+else
+    "$workbook" setup || status=$?
+fi
+if [ "$status" -ne 0 ]; then
+    say "workbook is installed, but setup did not finish (see above): run workbook setup again."
+    exit "$status"
+fi
 say "installed $("$workbook" --version). Update it later with: workbook update"

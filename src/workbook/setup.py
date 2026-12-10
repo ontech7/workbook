@@ -119,9 +119,14 @@ def _install_skill(target: Path, src: Path, link: bool) -> None:
     shutil.copytree(src, staging, ignore=shutil.ignore_patterns("__pycache__"))
     with (staging / MARKER).open("w", encoding="utf-8", newline="") as handle:
         handle.write(f"copied by workbook setup {__version__}; replaced by the next workbook setup\n")
+    # Swap by renames, so the skill is never half there; a leftover old copy is only cleaned up.
+    old = target.with_name(f".{target.name}.workbook-setup-old")
+    if old.exists():
+        shutil.rmtree(old, ignore_errors=True)
     if target.is_dir() and not _is_link(target):
-        shutil.rmtree(target)
+        target.rename(old)
     staging.rename(target)
+    shutil.rmtree(old, ignore_errors=True)
 
 
 def _make_link(target: Path, src: Path) -> None:
