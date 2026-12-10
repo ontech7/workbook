@@ -30,6 +30,7 @@ MODE_KEYWORDS = re.compile(r"\b(qui|adesso|dopo|recupera|approfondisci)\b")
 COMPAT = "# COMPAT(0.6): remove"
 LEGACY = "# LEGACY-TEXT: keep"  # old note text that migrate never converts: read it after 0.6 too
 README = SKILL_DIR.parent.parent / "README.md"
+DOCS = [README, *(SKILL_DIR.parent.parent / "docs" / name for name in ("guide.md", "sync.md", "development.md"))]
 
 
 def subparsers() -> dict[str, argparse.ArgumentParser]:
@@ -131,7 +132,7 @@ def test_now_or_later_is_not_asked_when_already_said():
 
 def test_learn_has_no_mode_keywords():
     """/learn is one command: the old keywords survive only where old notes are read, on COMPAT or LEGACY lines."""
-    files = [*skill_files(), *skill_files(CLOSE_DIR), GUIDE, README]
+    files = [*skill_files(), *skill_files(CLOSE_DIR), GUIDE, *DOCS]
     found = [
         (path.name, line)
         for path in files
@@ -402,7 +403,7 @@ def test_close_marks_pieces_and_finds_by_branch():
 def test_branch_searches_are_scoped_to_the_project():
     """Branch names repeat across repos: a search by branch without --project can find another project's task."""
     texts = [path.read_text(encoding="utf-8") for path in (*skill_files(), *skill_files(CLOSE_DIR))]
-    texts.append((SKILL_DIR.parent.parent / "README.md").read_text(encoding="utf-8"))
+    texts += [path.read_text(encoding="utf-8") for path in DOCS]
     lines = [line for text in texts for line in code_lines(text) if re.search(r'workbook search "?<branch>', line)]
     assert lines
     assert all("--project" in line for line in lines), lines
@@ -467,7 +468,7 @@ def test_code_fact_finder_reads_a_recovered_branch_from_git():
 def test_skill_examples_are_neutral():
     """No owner's path and the same concept example as the guide."""
     skill = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
-    assert "uv tool install --editable <path to the workbook repo>" in skill
+    assert "https://github.com/ontech7/workbook#install" in skill
     for path in (*skill_files(), *skill_files(CLOSE_DIR)):
         text = path.read_text(encoding="utf-8")
         assert "PersonalProjects" not in text and "EBITDA" not in text, path.name
@@ -599,8 +600,12 @@ def test_task_names_its_chapters():
     assert "the chapters the task touches, each with its state" in explaining
 
 
-def test_readme_describes_the_book():
-    text = flat(README.read_text(encoding="utf-8"))
+def docs_text() -> str:
+    return "\n".join(path.read_text(encoding="utf-8") for path in DOCS)
+
+
+def test_docs_describe_the_book():
+    text = flat(docs_text())
     for phrase in (
         "workbook book --project <p> [--json]",
         "--kind chapter",
@@ -611,7 +616,7 @@ def test_readme_describes_the_book():
         "~/workbook/ledger/book/",
     ):
         assert phrase in text, phrase
-    when = flat(README.read_text(encoding="utf-8").split("## When to use what", 1)[1].split("### Now or later?", 1)[0])
+    when = flat(docs_text().split("## When to use what", 1)[1].split("### Now or later?", 1)[0])
     for phrase in ("Study a client project as a book", "Study the next chapter", "Update the book"):
         assert phrase in when, phrase
 
@@ -623,7 +628,7 @@ def test_readme_why_is_an_image_with_a_text_version():
     assert "Upgrading" not in text
 
 
-def test_readme_book_wording_agrees_with_the_guide():
-    readme, guide = flat(README.read_text(encoding="utf-8")), flat(HELP_TEXT)
+def test_docs_book_wording_agrees_with_the_guide():
+    readme, guide = flat(docs_text()), flat(HELP_TEXT)
     for phrase in ("6-15 chapters", "only after your yes", "updated since you studied it", "(retired)"):
         assert phrase in readme and phrase in guide, phrase

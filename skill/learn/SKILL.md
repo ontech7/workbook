@@ -75,7 +75,7 @@ workbook --version
 workbook project --json
 ```
 
-- `workbook` not found → stop, and tell the user, in their language, that the `workbook` CLI is missing, that they can install it with `uv tool install --editable <path to the workbook repo>`, and that they should then run `/learn` again.
+- `workbook` not found → stop, and tell the user, in their language, that the `workbook` CLI is missing, that they can install it with the one command in https://github.com/ontech7/workbook#install, and that they should then run `/learn` again.
 - `project` set → use it.
 - `project` null and `in_repo` true → propose `suggestion` in one line. On a yes run `workbook project --set <slug> --json`; on a no, ask for the name they want and `--set` that.
 - `in_repo` false → use the project `general`.

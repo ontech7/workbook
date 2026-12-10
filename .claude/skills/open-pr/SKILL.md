@@ -57,10 +57,10 @@ dispatch the reviewer again on the new diff (once).
 
 ## 4. Windows
 
-If the diff touches any of these, the README's Windows manual checklist must
+If the diff touches any of these, the Windows manual checklist in `docs/development.md` must
 be run on the PC before merging: subprocess or git calls, paths, file writes
 or encodings, stdout/stderr handling in `cli.py`, the clipboard, the external
-editor, sync, or the TUI's keys. Say so in the PR notes.
+editor, sync, the TUI's keys, `setup.py` or the install scripts. Say so in the PR notes.
 
 ## 5. The user's workbook
 

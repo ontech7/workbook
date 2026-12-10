@@ -6,7 +6,7 @@ description: How to change workbook's product skills, /learn and /workbook-close
 # The product skills
 
 `skill/learn/` and `skill/workbook-close/` are shipped to the user
-(symlinked into `~/.claude/skills/`). Their text **is** the logic of
+(installed into `~/.claude/skills/` by `workbook setup`: linked from a checkout, copied from a packaged install). Their text **is** the logic of
 learning: who decides, what gets written, when. Treat a change to them like a
 change to code.
 
@@ -52,13 +52,13 @@ change to code.
   user writes in; the agent talks to the user, and writes note content, in the
   user's language.
 - A new step doesn't contradict a hard rule at the top of the file.
-- `README.md` and `guide.py` (`workbook help`) describe the skills the same
+- `README.md`, `docs/guide.md` and `guide.py` (`workbook help`) describe the skills the same
   way as the skill text.
 
 ## Tests
 
 `tests/test_skill_files.py` asserts phrases in the skill files (and some in
-the README). When you change a rule, change its assertion in the same commit;
+the README and `docs/`). When you change a rule, change its assertion in the same commit;
 when you add a rule that must not regress, add an assertion. Never weaken an
 assertion just to make a test pass: if the phrase moved, follow it.
 

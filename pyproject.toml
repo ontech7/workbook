@@ -27,6 +27,10 @@ build-backend = "hatchling.build"
 [tool.hatch.build.targets.wheel]
 packages = ["src/workbook"]
 
+# The /learn and /workbook-close skills ship inside the package; `workbook setup` installs them.
+[tool.hatch.build.targets.wheel.force-include]
+"skill" = "workbook/_skills"
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 asyncio_mode = "auto"

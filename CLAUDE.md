@@ -4,7 +4,8 @@ A per-project notebook of what the user learns while working with Claude Code:
 Markdown notes in `~/workbook/`, a CLI, a Textual TUI, git sync between
 computers, a read-only MCP server, and two Claude Code skills (`/learn`,
 `/workbook-close`) that write the notes. Read `README.md` for what it does and
-why; designs and plans are in `docs/specs/` and `docs/plans/`.
+why, `docs/guide.md` for how it is used; designs and plans are in
+`docs/specs/` and `docs/plans/`.
 
 The user writes in Italian: reply in Italian. Code, comments, docstrings,
 commits, PR descriptions and new docs are in English. User-facing strings
@@ -28,11 +29,14 @@ uv run pytest -q             # all tests (must pass)
 uv run ruff check            # lint (must pass)
 uv run workbook …            # run the CLI from the checkout
 uv tool install --editable . # install the `workbook` command for real use
+workbook setup               # link the skills, permission, CLAUDE.md section
 ```
 
 Never run the TUI, `sync` or `serve` against the real notebook while
 developing: set `WORKBOOK_HOME` and `WORKBOOK_CONFIG_HOME` to temporary
-folders (the TUI syncs on open and close).
+folders (the TUI syncs on open and close). Never run `setup` against the
+real Claude Code folder except with `--check`: use a temporary
+`CLAUDE_CONFIG_DIR`.
 
 ## Layout
 
@@ -50,10 +54,13 @@ folders (the TUI syncs on open and close).
 | `src/workbook/server.py` | `workbook serve`: read-only MCP server, Bearer token |
 | `src/workbook/tui/` | the Textual app (`app.py`), modal screens, vim editor, view model |
 | `src/workbook/guide.py` | `workbook help` text |
-| `skill/learn/`, `skill/workbook-close/` | **product** skills, shipped to users (symlinked into `~/.claude/skills/`); `/learn`'s book work is in `skill/learn/references/book.md` |
+| `src/workbook/setup.py`, `claude_section.md` | `workbook setup` (skills, permission, the «Workbook» `CLAUDE.md` section between markers) and `workbook update`; writes only in the Claude Code folder, never over something it didn't write |
+| `install.sh`, `install.ps1` | one-command install or update: uv, `uv tool install` from GitHub, `workbook setup` |
+| `skill/learn/`, `skill/workbook-close/` | **product** skills, shipped to users inside the wheel (`force-include` as `workbook/_skills`) and installed by `workbook setup` (linked from a checkout, copied otherwise); `/learn`'s book work is in `skill/learn/references/book.md` |
 | `.claude/skills/`, `.claude/agents/` | **development** tooling for this repo (below) |
 | `deploy/pi/` | MCP server image, Coolify compose, remote setup scripts |
-| `docs/img/capture.py` | regenerates the README screenshots from a made-up notebook |
+| `docs/guide.md`, `docs/sync.md`, `docs/development.md` | the manual the README links to; the Windows manual checklist is in `development.md` |
+| `docs/img/capture.py` | regenerates the README and guide screenshots from a made-up notebook |
 
 ## Invariants (a change that breaks one is a bug)
 
@@ -145,7 +152,7 @@ When 0.6 removes the COMPAT code:
 4. `guide.py`'s compat sentences (`--section "Decisions"` also finding
    «Decisioni», doctor's «notes still using Italian headings», also in
    `cli.py`'s doctor help) go with the compat code; so do the `migrate`
-   entries in `guide.py` and the README if `migrate` goes.
+   entries in `guide.py` and `docs/guide.md` if `migrate` goes.
 
 ## Gotchas
 
@@ -154,10 +161,12 @@ When 0.6 removes the COMPAT code:
   `newline=""`; stdout/stderr are reconfigured to UTF-8 in `cli.py` when not a
   TTY; Claude Code on Windows runs skills in Git Bash (heredocs work).
 - After a change that touches Windows behavior, the Windows manual checklist
-  in the README must be run on the PC.
+  in `docs/development.md` must be run on the PC.
 - **This checkout is the installed product**: `workbook` is an editable
   install (`uv tool install --editable .`) and `~/.claude/skills/learn` and
-  `workbook-close` are symlinks into `skill/`. Switching branches or editing
+  `workbook-close` are symlinks into `skill/` (`workbook setup` keeps them).
+  The Pi image builds the wheel, so `deploy/pi/Dockerfile` copies `skill/`
+  too. Switching branches or editing
   here changes the user's live CLI and `/learn` at once. Do large or
   breaking work in a git worktree, and keep this checkout on a working
   branch.

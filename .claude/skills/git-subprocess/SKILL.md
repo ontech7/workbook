@@ -65,4 +65,4 @@ subprocess.run(
   `machine()` folders linked with `init_repo` play the computers.
 - Never call the real `~/workbook`, a real remote or the network.
 - Windows behavior that can't run on macOS (console flags, code pages) goes
-  on the README's Windows manual checklist.
+  on the Windows manual checklist in `docs/development.md`.

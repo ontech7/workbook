@@ -6,6 +6,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 TZ=Europe/Rome LANG=C.UTF-8 \
 WORKDIR /src
 COPY pyproject.toml README.md ./
 COPY src ./src
+COPY skill ./skill
 RUN pip install --no-cache-dir . && rm -rf /src
 WORKDIR /
 USER 1000:1000
