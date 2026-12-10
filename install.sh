@@ -1,0 +1,49 @@
+#!/bin/sh
+# Install or update workbook on macOS and Linux:
+#   curl -LsSf https://raw.githubusercontent.com/ontech7/workbook/main/install.sh | sh
+# Safe to run again: it installs the latest version and runs `workbook setup`.
+set -eu
+
+SOURCE="${WORKBOOK_SOURCE:-git+https://github.com/ontech7/workbook}"
+
+say() { printf 'workbook: %s\n' "$*"; }
+
+if ! command -v git >/dev/null 2>&1; then
+    say "git is needed: install it (on macOS: xcode-select --install), then run this again."
+    exit 1
+fi
+
+if ! command -v uv >/dev/null 2>&1; then
+    say "installing uv, the Python tool installer (https://docs.astral.sh/uv/)"
+    curl -LsSf https://astral.sh/uv/install.sh | sh
+    PATH="${XDG_BIN_HOME:-$HOME/.local/bin}:$HOME/.cargo/bin:$PATH"
+    export PATH
+    if ! command -v uv >/dev/null 2>&1; then
+        say "uv is installed but not on PATH yet: open a new terminal and run this again."
+        exit 1
+    fi
+fi
+
+receipt="$(uv tool dir)/workbook/uv-receipt.toml"
+if [ -f "$receipt" ] && grep -q 'editable' "$receipt"; then
+    say "workbook is installed from a development checkout: there, run git pull, then workbook setup."
+    exit 1
+fi
+
+say "installing workbook"
+uv tool install --quiet --python 3.13 --reinstall "$SOURCE"
+
+bin_dir="$(uv tool dir --bin)"
+workbook="$bin_dir/workbook"
+# Under `curl … | sh` stdin is this script: setup's question reads from the terminal instead.
+if (exec </dev/tty) 2>/dev/null; then
+    "$workbook" setup </dev/tty
+else
+    "$workbook" setup
+fi
+
+case ":$PATH:" in
+    *":$bin_dir:"*) ;;
+    *) say "$bin_dir is not on your PATH: run uv tool update-shell, then open a new terminal." ;;
+esac
+say "installed $("$workbook" --version). Update it later with: workbook update"
