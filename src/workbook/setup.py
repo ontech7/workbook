@@ -23,7 +23,7 @@ PERMISSION = "Bash(workbook *)"
 KNOWN_PERMISSIONS = {PERMISSION, "Bash(workbook:*)", "Bash(workbook*)"}
 SECTION_START = "<!-- workbook:start -->"
 SECTION_END = "<!-- workbook:end -->"
-HAND_WRITTEN_SECTION = re.compile(r"^#{1,6}[ \t]+workbook[ \t]*$", re.IGNORECASE | re.MULTILINE)
+HAND_WRITTEN_SECTION = re.compile(r"^#{1,6}[ \t]+workbook[ \t]*\r?$", re.IGNORECASE | re.MULTILINE)
 INSTALL_HINT = "see https://github.com/ontech7/workbook#install"
 
 PACKAGE_DIR = Path(__file__).resolve().parent
@@ -179,7 +179,8 @@ def _json(data: dict) -> str:
 
 
 def section_text() -> str:
-    return _read(PACKAGE_DIR / "claude_section.md").strip()
+    # A Windows checkout may hold the file with CRLF: compare and write it with LF only.
+    return _read(PACKAGE_DIR / "claude_section.md").replace("\r\n", "\n").strip()
 
 
 def _section_block() -> str:
@@ -259,6 +260,6 @@ def run_update(*, yes: bool) -> int:
     if upgraded.returncode != 0:
         print(f"workbook: the update failed; run the install command again, it is safe to repeat ({INSTALL_HINT})", file=sys.stderr)
         return upgraded.returncode
-    # A new process, so the new version's code and skills are the ones set up.
-    executable = shutil.which("workbook") or sys.argv[0]
-    return subprocess.run([executable, "setup", *(["--yes"] if yes else [])], check=False).returncode
+    # A new process of this same install (not the first `workbook` on PATH), so the new code and skills are set up.
+    command = [sys.executable, "-m", "workbook.cli", "setup", *(["--yes"] if yes else [])]
+    return subprocess.run(command, check=False).returncode

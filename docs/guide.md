@@ -213,6 +213,10 @@ you followed none of it. From the project folder, even in a new session:
 └── general/                   # things that hold for every project
 ```
 
+Per-machine settings (each project's code folder, the sync state) live outside
+the notebook: in `~/.config/workbook/` (or `$XDG_CONFIG_HOME/workbook/`), and
+in `%APPDATA%\workbook\` on Windows.
+
 Every note has a YAML header (`title`, `kind`, `tags`, `links`, …) and an ID
 `<project>/<file-name>`, for example `ledger/dunning`.
 
@@ -239,6 +243,8 @@ Every command accepts `--json`, which agents always use. The text of `new` and
 |---|---|
 | `workbook` | opens the TUI |
 | `workbook help` | the full guide, with examples |
+| `workbook setup [--check] [--yes]` | sets up Claude Code: the skills, the permission, the «Workbook» section of `CLAUDE.md`; shows what would change and asks first, and never overwrites what it didn't write |
+| `workbook update [--yes]` | installs the latest version, then runs `setup` again |
 | `workbook project [--set <slug>]` | the project of the folder you are in; `--set` links the folder to a project |
 | `workbook search <text> [--project p] [--kind k]` | searches words (similar forms too), tags, files and topic; each result has a summary. `--kind` is `concept`, `task`, `piece` or `chapter` (`--kind chapter` searches the book); a chapter found carries its number in the book |
 | `workbook book --project <p> [--json]` | the project's book: its chapters in reading order with their state, and the next one to study; a project with no book prints one line |

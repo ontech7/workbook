@@ -241,3 +241,36 @@ def test_the_readme_installs_and_updates_with_one_command():
         assert f"https://raw.githubusercontent.com/ontech7/workbook/main/{script}" in readme
     assert "workbook update" in readme
     assert len(readme.splitlines()) < 150
+
+
+def test_a_hand_written_section_with_crlf_is_left_alone(config, packaged):
+    mine = "## Attribution\r\n\r\nnone\r\n\r\n## Workbook\r\n\r\nmy own rules\r\n"
+    write(config, "CLAUDE.md", mine)
+
+    apply(config, packaged)
+
+    assert states(config, packaged)["CLAUDE.md"] == "manual"
+    assert read(config / "CLAUDE.md") == mine
+
+
+def test_a_crlf_section_file_is_still_up_to_date_on_the_second_run(config, packaged, monkeypatch, tmp_path):
+    package = tmp_path / "package"
+    lf = (claude_setup.PACKAGE_DIR / "claude_section.md").read_text(encoding="utf-8")
+    write(package, "claude_section.md", lf.replace("\n", "\r\n"))
+    monkeypatch.setattr(claude_setup, "PACKAGE_DIR", package)
+
+    apply(config, packaged)
+
+    assert "\r" not in read(config / "CLAUDE.md")
+    assert states(config, packaged)["CLAUDE.md"] == "ok"
+
+
+def test_update_runs_setup_with_this_same_install(monkeypatch, packaged):
+    calls = []
+    monkeypatch.setattr(claude_setup, "skill_source", lambda: packaged)
+    monkeypatch.setattr(claude_setup.shutil, "which", lambda name: "/bin/uv" if name == "uv" else "/elsewhere/workbook")
+    monkeypatch.setattr(claude_setup.subprocess, "run", lambda command, check: calls.append(command) or subprocess.CompletedProcess(command, 0))
+
+    assert main(["update", "--yes"]) == 0
+
+    assert calls == [["/bin/uv", "tool", "upgrade", "workbook"], [sys.executable, "-m", "workbook.cli", "setup", "--yes"]]
