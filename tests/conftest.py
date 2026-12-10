@@ -5,8 +5,9 @@ import pytest
 
 @pytest.fixture(autouse=True)
 def _isolated_config(tmp_path_factory, monkeypatch):
-    """No test reads or writes the real per-machine config (roots.toml, sync status)."""
+    """No test reads or writes the real per-machine config (roots.toml, sync status) or Claude Code's folder."""
     monkeypatch.setenv("WORKBOOK_CONFIG_HOME", str(tmp_path_factory.mktemp("config")))
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path_factory.mktemp("claude")))
 
 
 @pytest.fixture

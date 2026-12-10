@@ -27,6 +27,7 @@ from workbook.note import Note
 from workbook.paths import workbook_home
 from workbook.projects import load_roots, remember_root, resolve_project, set_project
 from workbook.review import review_session
+from workbook.setup import run_setup, run_update
 from workbook.store import InvalidValue, Workbook, WorkbookError
 from workbook.sync import (
     SyncError,
@@ -128,6 +129,15 @@ def build_parser() -> argparse.ArgumentParser:
     migrate.add_argument("--dry-run", action="store_true", help="list the lines that would change, write nothing")
     migrate.add_argument("--yes", action="store_true", help="without sync, migrate without asking")
     migrate.add_argument("--json", action="store_true")
+
+    setup = commands.add_parser(
+        "setup", help="set up Claude Code: the /learn and /workbook-close skills, the permission, the CLAUDE.md section"
+    )
+    setup.add_argument("--yes", action="store_true", help="apply without asking")
+    setup.add_argument("--check", action="store_true", help="only show what would change (exit code 1 if something would)")
+
+    update = commands.add_parser("update", help="update workbook to the latest version, then run setup")
+    update.add_argument("--yes", action="store_true", help="run setup without asking")
 
     commands.add_parser("help", help="the full guide")
     return parser
@@ -732,6 +742,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "help":
         print(HELP_TEXT)
         return 0
+    if args.command == "setup":
+        return run_setup(yes=args.yes, check=args.check)
+    if args.command == "update":
+        return run_update(yes=args.yes)
     try:
         return _run(args)
     except WorkbookError as error:

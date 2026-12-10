@@ -184,6 +184,16 @@ CLI commands
   workbook              opens the notebook (the TUI)
   workbook help         this guide
   workbook --version    the installed version
+  workbook setup        sets up Claude Code: the /learn and /workbook-close
+                        skills, the permission for the workbook commands, the
+                        «Workbook» section of CLAUDE.md; shows what it would
+                        change and asks first. Safe to run again.
+                          workbook setup --check    what would change, nothing written
+                          workbook setup --yes      without the question
+                        A skill folder, a CLAUDE.md «Workbook» section or a
+                        settings.json it did not write stays as it is.
+  workbook update       updates workbook to the latest version, then runs
+                        setup (from a development checkout: git pull instead)
 
   workbook project      the project of the folder you are in
                           workbook project
