@@ -1,0 +1,35 @@
+# Coolify service "workbook" (paste as Docker Compose): the server plus a Tailscale
+# sidecar that puts it on the tailnet as its own node, reachable only from there (tag:service).
+# In Coolify's environment variables: TS_AUTHKEY (a tagged, non-reusable key), WORKBOOK_ALLOWED_HOSTS
+# (e.g. "workbook:*,workbook.<tailnet>.ts.net:*,<100.x.y.z>:*") and WORKBOOK_NOTEBOOK_DIR (the working copy
+# setup-remote.sh keeps up to date, e.g. /home/<user>/workbook-live). Nothing here is published on the host.
+services:
+  workbook-mcp:
+    image: workbook-mcp:local
+    pull_policy: never
+    restart: unless-stopped
+    mem_limit: 128m
+    read_only: true
+    tmpfs:
+      - /tmp
+    environment:
+      WORKBOOK_ALLOWED_HOSTS: ${WORKBOOK_ALLOWED_HOSTS}
+    volumes:
+      - ${WORKBOOK_NOTEBOOK_DIR:?set WORKBOOK_NOTEBOOK_DIR to the notebook copy the server reads}:/notebook:ro
+      - /etc/workbook-mcp/token:/run/workbook/token:ro
+  tailscale:
+    image: tailscale/tailscale:v1.104.2
+    restart: unless-stopped
+    environment:
+      TS_AUTHKEY: ${TS_AUTHKEY}
+      TS_AUTH_ONCE: 'true'
+      TS_HOSTNAME: workbook
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_SERVE_CONFIG: /config/serve.json
+    volumes:
+      - tailscale-state:/var/lib/tailscale
+      - /etc/workbook-mcp/serve.json:/config/serve.json:ro
+    depends_on:
+      - workbook-mcp
+volumes:
+  tailscale-state:

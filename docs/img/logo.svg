@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <title>workbook</title>
+  <rect width="48" height="48" rx="11" fill="#0F1B2D"/>
+  <rect x="11" y="8" width="27" height="32" rx="3.5" fill="#F4F1EA"/>
+  <path d="M14.5 8 H18 V40 H14.5 A3.5 3.5 0 0 1 11 36.5 V11.5 A3.5 3.5 0 0 1 14.5 8 Z" fill="#0178D4"/>
+  <g stroke="#8FA3B8" stroke-width="2.2" stroke-linecap="round">
+    <line x1="22.5" y1="20" x2="33.5" y2="20"/>
+    <line x1="22.5" y1="26" x2="33.5" y2="26"/>
+    <line x1="22.5" y1="32" x2="29.5" y2="32"/>
+  </g>
+  <path d="M29 8 H35 V16.5 L32 14.2 L29 16.5 Z" fill="#FFA62B"/>
+</svg>
