@@ -107,17 +107,20 @@ def _skill_step(target: Path, src: Path, link: bool) -> Step:
 
 def _install_skill(target: Path, src: Path, link: bool) -> None:
     target.parent.mkdir(parents=True, exist_ok=True)
-    if target.is_dir() and not _is_link(target):
-        shutil.rmtree(target)
     if link:
+        if target.is_dir() and not _is_link(target):
+            shutil.rmtree(target)
         _make_link(target, src)
         return
+    # The new copy is complete before the old one goes: a failed copy leaves the old one in place.
     staging = target.with_name(f".{target.name}.workbook-setup-tmp")
     if staging.exists():
         shutil.rmtree(staging)
     shutil.copytree(src, staging, ignore=shutil.ignore_patterns("__pycache__"))
     with (staging / MARKER).open("w", encoding="utf-8", newline="") as handle:
         handle.write(f"copied by workbook setup {__version__}; replaced by the next workbook setup\n")
+    if target.is_dir() and not _is_link(target):
+        shutil.rmtree(target)
     staging.rename(target)
 
 
@@ -126,17 +129,10 @@ def _make_link(target: Path, src: Path) -> None:
         target.symlink_to(src, target_is_directory=True)
         return
     # A directory junction: unlike a symlink, it needs no administrator rights or developer mode.
-    result = subprocess.run(
-        ["cmd", "/c", "mklink", "/J", str(target), str(src)],
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000),
-        check=False,
-    )
-    if result.returncode != 0:
-        raise OSError(f"mklink /J {target}: {(result.stderr or result.stdout).strip()}")
+    # CPython's own helper (what its tests use), so no `cmd /c mklink` and no shell quoting of the paths.
+    import _winapi
+
+    _winapi.CreateJunction(str(src), str(target))
 
 
 def _write(path: Path, text: str) -> None:
@@ -178,6 +174,10 @@ def _json(data: dict) -> str:
     return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
 
 
+def _eol(text: str) -> str:
+    return "\r\n" if "\r\n" in text else "\n"
+
+
 def section_text() -> str:
     # A Windows checkout may hold the file with CRLF: compare and write it with LF only.
     return _read(PACKAGE_DIR / "claude_section.md").replace("\r\n", "\n").strip()
@@ -192,17 +192,23 @@ def _section_step(path: Path) -> Step:
     block = _section_block()
     if not path.exists():
         return Step(what, "change", f"create {path} with the «Workbook» section", lambda: _write(path, block + "\n"))
-    text = _read(path)
+    try:
+        text = _read(path)
+    except (OSError, UnicodeDecodeError):
+        source = PACKAGE_DIR / "claude_section.md"
+        return Step(what, "manual", f"{path} can't be read as UTF-8: add the section by hand, from {source}")
+    eol = _eol(text)
+    written = block.replace("\n", eol)
     start, end = text.find(SECTION_START), text.find(SECTION_END)
     if start != -1 and end > start:
         current = text[start : end + len(SECTION_END)]
         if current.replace("\r\n", "\n") == block:
             return Step(what, "ok", f"the «Workbook» section in {path} is up to date")
-        updated = text[:start] + block + text[end + len(SECTION_END) :]
+        updated = text[:start] + written + text[end + len(SECTION_END) :]
         return Step(what, "change", f"update the «Workbook» section in {path}", lambda: _write(path, updated))
-    if HAND_WRITTEN_SECTION.search(text):
+    if HAND_WRITTEN_SECTION.search(text.lstrip("\ufeff")):
         return Step(what, "manual", f"{path} has its own «Workbook» section: left as it is (to let setup keep it up to date, delete it and run workbook setup)")
-    appended = text.rstrip("\r\n") + ("\n\n" if text.strip() else "") + block + "\n"
+    appended = text.rstrip("\r\n") + (eol * 2 if text.strip("\ufeff \t\r\n") else "") + written + eol
     return Step(what, "change", f"add the «Workbook» section to {path}", lambda: _write(path, appended))
 
 
@@ -240,9 +246,19 @@ def run_setup(*, yes: bool, check: bool, ask: Callable[[str], str] = input) -> i
         if answer not in ("", "y", "yes"):
             print("Nothing changed.")
             return 0
+        # The files may have changed while the question waited: apply a fresh plan, only if it is the one shown.
+        fresh = plan_setup(config, source)
+        if [(s.what, s.state, s.detail) for s in fresh] != [(s.what, s.state, s.detail) for s in steps]:
+            print("workbook: something changed in the Claude Code folder meanwhile; nothing written, run workbook setup again", file=sys.stderr)
+            return 1
+        changes = [step for step in fresh if step.state == "change"]
     for step in changes:
         assert step.apply is not None
-        step.apply()
+        try:
+            step.apply()
+        except OSError as error:
+            print(f"workbook: {step.what}: {error}; run workbook setup again", file=sys.stderr)
+            return 1
     print("Done. Restart Claude Code to load the skills: /learn and /workbook-close.")
     return 0
 

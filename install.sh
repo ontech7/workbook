@@ -3,12 +3,14 @@
 #   curl -LsSf https://raw.githubusercontent.com/ontech7/workbook/main/install.sh | sh
 # Safe to run again: it installs the latest version and runs `workbook setup`.
 set -eu
+ORIGINAL_PATH="$PATH"
 
 SOURCE="${WORKBOOK_SOURCE:-git+https://github.com/ontech7/workbook}"
 
 say() { printf 'workbook: %s\n' "$*"; }
 
-if ! command -v git >/dev/null 2>&1; then
+# `git --version`, not `command -v git`: on a Mac without the Command Line Tools /usr/bin/git is only a stub.
+if ! git --version >/dev/null 2>&1; then
     say "git is needed: install it (on macOS: xcode-select --install), then run this again."
     exit 1
 fi
@@ -31,7 +33,7 @@ if [ -f "$receipt" ] && grep -q 'editable' "$receipt"; then
 fi
 
 say "installing workbook"
-uv tool install --quiet --python 3.13 --reinstall "$SOURCE"
+uv tool install --quiet --python 3.13 --reinstall --force "$SOURCE"
 
 bin_dir="$(uv tool dir --bin)"
 workbook="$bin_dir/workbook"
@@ -42,7 +44,7 @@ else
     "$workbook" setup
 fi
 
-case ":$PATH:" in
+case ":$ORIGINAL_PATH:" in
     *":$bin_dir:"*) ;;
     *) say "$bin_dir is not on your PATH: run uv tool update-shell, then open a new terminal." ;;
 esac

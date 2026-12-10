@@ -190,8 +190,11 @@ CLI commands
                         change and asks first. Safe to run again.
                           workbook setup --check    what would change, nothing written
                           workbook setup --yes      without the question
-                        A skill folder, a CLAUDE.md «Workbook» section or a
-                        settings.json it did not write stays as it is.
+                        A skill folder or a CLAUDE.md «Workbook» section it did
+                        not write stays as it is, and so does a settings.json
+                        it can't read (it says what to add by hand); --check
+                        exits 1 when setup would change something. Agents
+                        never run setup or update: you do.
   workbook update       updates workbook to the latest version, then runs
                         setup (from a development checkout: git pull instead)
 

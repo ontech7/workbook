@@ -1,13 +1,14 @@
 # Install or update workbook on Windows (PowerShell):
 #   irm https://raw.githubusercontent.com/ontech7/workbook/main/install.ps1 | iex
 # Safe to run again: it installs the latest version and runs `workbook setup`.
-# It runs inside your shell (iex): it stops with `return`, never `exit`, so the window stays open.
-
-$Source = if ($env:WORKBOOK_SOURCE) { $env:WORKBOOK_SOURCE } else { "git+https://github.com/ontech7/workbook" }
-
-function Say([string]$Text) { Write-Host "workbook: $Text" }
+# It runs inside your shell (iex): everything lives in one script block, so nothing is left in your
+# session, and it stops with `return`, never `exit`, so the window stays open.
 
 & {
+    $Source = if ($env:WORKBOOK_SOURCE) { $env:WORKBOOK_SOURCE } else { "git+https://github.com/ontech7/workbook" }
+    $OriginalPath = $env:Path
+    function Say([string]$Text) { Write-Host "workbook: $Text" }
+
     if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
         Say "Git for Windows is needed (Claude Code uses its Git Bash): https://git-scm.com/download/win, then run this again."
         return
@@ -30,7 +31,7 @@ function Say([string]$Text) { Write-Host "workbook: $Text" }
     }
 
     Say "installing workbook"
-    uv tool install --quiet --python 3.13 --reinstall $Source
+    uv tool install --quiet --python 3.13 --reinstall --force $Source
     if ($LASTEXITCODE -ne 0) {
         Say "the install failed (see above)."
         return
@@ -39,8 +40,13 @@ function Say([string]$Text) { Write-Host "workbook: $Text" }
     $BinDir = (uv tool dir --bin)
     $Workbook = Join-Path $BinDir "workbook.exe"
     & $Workbook setup
+    if ($LASTEXITCODE -ne 0) {
+        Say "workbook is installed, but setup did not finish (see above): run workbook setup again."
+        return
+    }
 
-    if (-not (($env:Path -split ";") -contains $BinDir)) {
+    $OnPath = ($OriginalPath -split ";") | Where-Object { $_.TrimEnd("\") -eq $BinDir.TrimEnd("\") }
+    if (-not $OnPath) {
         Say "$BinDir is not on your PATH: run uv tool update-shell, then open a new terminal."
     }
     Say "installed $(& $Workbook --version). Update it later with: workbook update"

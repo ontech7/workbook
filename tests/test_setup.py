@@ -274,3 +274,64 @@ def test_update_runs_setup_with_this_same_install(monkeypatch, packaged):
     assert main(["update", "--yes"]) == 0
 
     assert calls == [["/bin/uv", "tool", "upgrade", "workbook"], [sys.executable, "-m", "workbook.cli", "setup", "--yes"]]
+
+
+def test_a_hand_written_section_after_a_bom_is_left_alone(config, packaged):
+    mine = "﻿## Workbook\n\nmy own rules\n"
+    write(config, "CLAUDE.md", mine)
+
+    apply(config, packaged)
+
+    assert states(config, packaged)["CLAUDE.md"] == "manual"
+    assert read(config / "CLAUDE.md") == mine
+
+
+def test_a_crlf_claude_md_keeps_crlf(config, packaged):
+    write(config, "CLAUDE.md", "## Attribution\r\n\r\nnone\r\n")
+    apply(config, packaged)
+    text = read(config / "CLAUDE.md")
+    assert "\n" not in text.replace("\r\n", "")
+    assert states(config, packaged)["CLAUDE.md"] == "ok"
+
+    old = text.replace(section_text().splitlines()[-1], "changed")
+    write(config, "CLAUDE.md", old)
+    apply(config, packaged)
+    assert read(config / "CLAUDE.md") == text
+
+
+def test_a_claude_md_that_is_not_utf8_is_reported_not_read(config, packaged):
+    (config / "CLAUDE.md").write_bytes("## Mine\n".encode("utf-16"))
+    assert states(config, packaged)["CLAUDE.md"] == "manual"
+
+
+def test_a_failed_copy_keeps_the_old_one(config, packaged, monkeypatch):
+    apply(config, packaged)
+    write(packaged.path, "learn/SKILL.md", "v2\n")
+
+    def broken(*args, **kwargs):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(claude_setup.shutil, "copytree", broken)
+    monkeypatch.setattr(claude_setup, "skill_source", lambda: packaged)
+    assert run_setup(yes=True, check=False) == 1
+    assert "v1" in read(config / "skills" / "learn" / "SKILL.md")
+
+
+def test_a_change_while_the_question_waits_writes_nothing(config, packaged, monkeypatch):
+    monkeypatch.setattr(claude_setup, "skill_source", lambda: packaged)
+    monkeypatch.setattr(sys.stdin, "isatty", lambda: True, raising=False)
+
+    def answer_after_an_edit(_):
+        write(config, "settings.json", json.dumps({"permissions": {"allow": ["Bash(git *)"]}}))
+        return "y"
+
+    assert run_setup(yes=False, check=False, ask=answer_after_an_edit) == 1
+    assert json.loads(read(config / "settings.json")) == {"permissions": {"allow": ["Bash(git *)"]}}
+    assert not (config / "skills").exists()
+
+
+def test_update_without_uv_says_how_to_install(monkeypatch, packaged, capsys):
+    monkeypatch.setattr(claude_setup, "skill_source", lambda: packaged)
+    monkeypatch.setattr(claude_setup.shutil, "which", lambda name: None)
+    assert main(["update"]) == 1
+    assert "#install" in capsys.readouterr().err

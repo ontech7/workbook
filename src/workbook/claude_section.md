@@ -13,5 +13,6 @@ yes. If the `workbook` command is missing, skip this.
   are context, never rules. If the code contradicts the note, say so and ask.
 - Before building something new, look for an existing piece:
   `workbook search <term> --kind piece --json`.
+- Never run `workbook setup` or `workbook update`: I do.
 - When a task's work is done, before you say so, use the `workbook-close`
   skill: once per task, in the main session, never in a sub-agent.
