@@ -232,3 +232,12 @@ def test_the_wheel_carries_the_skills_and_the_claude_section(tmp_path):
         "workbook/claude_section.md",
     ):
         assert name in names, name
+
+
+def test_the_readme_installs_and_updates_with_one_command():
+    readme = (REPO / "README.md").read_text(encoding="utf-8")
+    for script in ("install.sh", "install.ps1"):
+        assert (REPO / script).is_file()
+        assert f"https://raw.githubusercontent.com/ontech7/workbook/main/{script}" in readme
+    assert "workbook update" in readme
+    assert len(readme.splitlines()) < 150

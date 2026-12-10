@@ -84,7 +84,7 @@ Before reviewing, read:
   - section names match `templates.py`;
   - `tests/test_skill_files.py` was updated with the rule.
 - **One story everywhere**: the CLI, the TUI, the MCP server, `workbook help`
-  (`guide.py`) and the README describe the changed behavior the same way.
+  (`guide.py`), the README and `docs/guide.md` describe the changed behavior the same way.
 
 ## How to verify
 

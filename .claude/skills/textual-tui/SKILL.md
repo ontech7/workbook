@@ -98,7 +98,7 @@ async def test_something(root):
   `mode`, `last_message`, `status_text`) rather than on rendered pixels.
 - Use `tests/test_tui_app.py`'s `find_node` / `open_note` helpers to reach a
   note in the tree.
-- After a visible change, regenerate the README images:
+- After a visible change, regenerate the README and guide images:
   `uv run python docs/img/capture.py`, then look at the PNGs.
 
 ## Gotchas

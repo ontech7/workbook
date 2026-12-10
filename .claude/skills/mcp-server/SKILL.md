@@ -70,5 +70,5 @@ async def test_tool(notebook):
 `deploy/pi/install-mcp.sh` builds the image and creates the token;
 `compose.yaml` runs it next to a Tailscale container, mounting the notebook
 copy read-only. A change to the server's command line, port or environment
-must update `Dockerfile`, `compose.yaml` and the README's MCP section
+must update `Dockerfile`, `compose.yaml` and the MCP section of `docs/sync.md`
 together.
